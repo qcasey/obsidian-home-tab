@@ -45,10 +45,13 @@
 
 <div class="home-tab-quick-actions">
     {#each buttons as button}
-        <button class="home-tab-quick-action" class:is-unavailable={!button.available}
+        <!-- A div, not a button: Obsidian's mobile button styles add padding that squeezes the icon -->
+        <div class="home-tab-quick-action" class:is-unavailable={!button.available}
+            role="button" tabindex="0"
             aria-label={button.available ? button.name : `${button.name} (not available)`}
             use:icon={button.icon}
-            on:click={() => run(button.commandId, button.name)}></button>
+            on:click={() => run(button.commandId, button.name)}
+            on:keydown={(e) => { if(e.key === 'Enter' || e.key === ' '){ e.preventDefault(); run(button.commandId, button.name) } }}></div>
     {/each}
 </div>
 
@@ -94,6 +97,7 @@
         opacity: 0.4;
     }
     .home-tab-quick-action :global(svg){
+        flex: none;
         width: 22px;
         height: 22px;
     }
