@@ -1,15 +1,14 @@
 import { Component, Notice, TAbstractFile, TFile, type App, type BookmarkItem, type BookmarksPlugin } from "obsidian";
 import { get, type Writable } from "svelte/store";
 import type HomeTab from "./main";
-import type { LucideIcon } from "./utils/lucideIcons";
 
 export interface bookmarkedFileStore{
     filepath: string
-    iconId: LucideIcon | undefined
+    iconId: string | undefined
 }
 export interface bookmarkedFile{
     file: TFile
-    iconId: LucideIcon | undefined
+    iconId: string | undefined
 }
 
 export class bookmarkedFilesManager extends Component{
@@ -53,7 +52,7 @@ export class bookmarkedFilesManager extends Component{
         this.storeBookmarkedFiles()
     }
 
-    public updateFileIcon(file: TFile, iconId: LucideIcon): void{
+    public updateFileIcon(file: TFile, iconId: string): void{
         this.bookmarkedFilesStore.update((filesArray) => {
             const itemIndex = filesArray.findIndex((item) => item.file === file)
             filesArray[itemIndex].iconId = iconId
@@ -65,12 +64,12 @@ export class bookmarkedFilesManager extends Component{
 
     private getBookmarkedFiles(): TFile[]{
         if(this.app.internalPlugins.getPluginById('bookmarks')){
-            const bookmarkedItems = app.internalPlugins.plugins.bookmarks.instance.getBookmarks()
+            const bookmarkedItems = this.app.internalPlugins.plugins.bookmarks.instance.getBookmarks()
             const bookmarkedFiles: TFile[] = []
     
             bookmarkedItems.forEach((item: BookmarkItem) => {
                 if (item.type === 'file'){
-                    const file = app.vault.getAbstractFileByPath(item.path)
+                    const file = this.app.vault.getAbstractFileByPath(item.path)
                     if (file instanceof TFile){
                         bookmarkedFiles.push(file)
                     }

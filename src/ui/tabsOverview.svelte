@@ -24,7 +24,8 @@
     })
 
     export function loadTabs() {
-        const activeLeaf = app.workspace.getLeaf()
+        // getLeaf() could create a new tab here; only look up the current one
+        const activeLeaf = app.workspace.getMostRecentLeaf()
         const newTabs: TabInfo[] = []
 
         app.workspace.iterateRootLeaves((leaf: WorkspaceLeaf) => {

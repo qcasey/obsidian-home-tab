@@ -1,12 +1,10 @@
 import esbuild from "esbuild";
 import process from "process";
-import builtins from 'builtin-modules'
+import { builtinModules as builtins } from 'module'
 
 import esbuildSvelte from "esbuild-svelte";
 import sveltePreprocess from "svelte-preprocess";
 
-import fs from "fs-extra";
-import path from "path";
 
 
 const banner =

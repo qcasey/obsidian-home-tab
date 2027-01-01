@@ -1,85 +1,26 @@
+// Copies the built plugin into a local vault for testing.
+// Set VAULT_PATH in the environment or in a .env file in the project root (not committed).
 import { copyFile, mkdir, readFile } from "fs/promises";
 import { existsSync } from "fs";
 import { dirname, join } from "path";
-import dotenv from "dotenv";
 import { fileURLToPath } from "url";
 
-console.log("开始执行复制到 Obsidian 库的脚本...");
+const rootDir = join(dirname(fileURLToPath(import.meta.url)), "..");
+const envFile = join(rootDir, ".env");
+if (existsSync(envFile)) process.loadEnvFile(envFile);
 
-// 获取当前文件的目录
-const __dirname = dirname(fileURLToPath(import.meta.url));
-const rootDir = join(__dirname, "..");
-console.log(`项目根目录: ${rootDir}`);
-
-// 加载 .env 文件中的环境变量
-dotenv.config();
-// 获取 VAULT_PATH 环境变量
-const VAULT_PATH = process.env.VAULT_PATH;
-console.log(`Obsidian 库路径: ${VAULT_PATH}`);
-
-if (!VAULT_PATH) {
-	throw new Error(
-		"VAULT_PATH is not defined. Please create a .env file in the project root and add the line: VAULT_PATH=/path/to/your/vault"
-	);
-}
-const manifestPath = join(rootDir, "manifest.json");
-console.log(`manifest 文件路径: ${manifestPath}`);
-
-async function copyToVault() {
-	try {
-		// 从 manifest.json 读取插件 ID
-		console.log("正在读取 manifest.json...");
-		const manifestContent = await readFile(manifestPath, "utf8");
-		const manifest = JSON.parse(manifestContent);
-		const pluginId = manifest.id;
-		console.log(`插件 ID: ${pluginId}`);
-
-		if (!pluginId) {
-			throw new Error("无法从 manifest.json 中获取插件 ID");
-		}
-
-		const pluginDir = join(VAULT_PATH, ".obsidian", "plugins", pluginId);
-		console.log(`插件目录: ${pluginDir}`);
-
-		// 确保插件目录存在
-		if (!existsSync(pluginDir)) {
-			console.log(`插件目录不存在，正在创建...`);
-			await mkdir(pluginDir, { recursive: true });
-			console.log(`创建目录: ${pluginDir}`);
-		} else {
-			console.log(`插件目录已存在`);
-		}
-
-		// 要复制的文件列表
-		const filesToCopy = ["main.js", "manifest.json", "styles.css"];
-		console.log(`要复制的文件: ${filesToCopy.join(", ")}`);
-
-		// 复制文件
-		for (const file of filesToCopy) {
-			const sourcePath = join(rootDir, file);
-			const destPath = join(pluginDir, file);
-			
-			if (!existsSync(sourcePath)) {
-				console.error(`源文件不存在: ${sourcePath}`);
-				continue;
-			}
-			
-			await copyFile(sourcePath, destPath);
-			console.log(`复制文件: ${file} -> ${destPath}`);
-		}
-
-		console.log(
-			`所有文件已成功复制到 Obsidian 库的 ${pluginId} 插件目录！`
-		);
-	} catch (error) {
-		console.error("复制文件时出错:", error);
-		process.exit(1);
-	}
+const vaultPath = process.env.VAULT_PATH;
+if (!vaultPath) {
+	console.error("VAULT_PATH is not set. Add VAULT_PATH=/path/to/your/vault to .env in the project root.");
+	process.exit(1);
 }
 
-console.log("开始复制文件...");
-copyToVault().then(() => {
-	console.log("脚本执行完成！");
-}).catch(err => {
-	console.error("脚本执行失败:", err);
-});
+const manifest = JSON.parse(await readFile(join(rootDir, "manifest.json"), "utf8"));
+const pluginDir = join(vaultPath, ".obsidian", "plugins", manifest.id);
+await mkdir(pluginDir, { recursive: true });
+
+const files = { "main.js": "main.js", "manifest.json": "manifest.json", "src/styles.css": "styles.css" };
+for (const [source, target] of Object.entries(files)) {
+	await copyFile(join(rootDir, source), join(pluginDir, target));
+	console.log(`Copied ${source} -> ${join(pluginDir, target)}`);
+}

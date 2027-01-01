@@ -1,12 +1,11 @@
 import { App, Modal, Setting } from 'obsidian'
-import iconSuggester from './suggester/iconSuggester'
-import { lucideIcons, type LucideIcon } from './utils/lucideIcons'
+import { IconSuggest, isValidIcon } from './suggesters'
 
 export class IconSelectionModal extends Modal{
     icon: string | undefined
-    onSubmit: (icon: LucideIcon) => void
+    onSubmit: (icon: string) => void
 
-    constructor(app: App, defaultIcon: LucideIcon | undefined, onSubmit: (icon: LucideIcon) => void){
+    constructor(app: App, defaultIcon: string | undefined, onSubmit: (icon: string) => void){
         super(app)
 
         this.icon = defaultIcon
@@ -33,10 +32,7 @@ export class IconSelectionModal extends Modal{
 
         iconSetting
             .addSearch((text) => {
-                new iconSuggester(this.app, text.inputEl, {
-                    isScrollable: true,
-                    style: `max-height: 200px`}, 
-                    true)
+                new IconSuggest(this.app, text.inputEl)
 
                 text
                 .setPlaceholder('Type to start search...')
@@ -46,7 +42,7 @@ export class IconSelectionModal extends Modal{
                     //     invalidInputIcon.toggleVisibility(false)
                     //     return
                     // }
-                    if(lucideIcons.includes(value as LucideIcon)){
+                    if(isValidIcon(value)){
                         this.icon = value
                         invalidInputIcon.toggleVisibility(false)
                     }
@@ -71,7 +67,7 @@ export class IconSelectionModal extends Modal{
                 .setButtonText("Set icon")
                 .setCta()
                 .onClick(() => {
-                    this.icon ? this.onSubmit(this.icon as LucideIcon) : null
+                    if(this.icon) this.onSubmit(this.icon)
                     this.close()
                 }))
     }

@@ -1,7 +1,7 @@
 {
 	"name": "home-tab",
 	"version": "2.3.0",
-	"description": "A browser-like search tab for your local files.",
+	"description": "A minimal new-tab page for Obsidian: quick switcher, recent files and bookmarks.",
 	"main": "main.js",
 	"scripts": {
 		"dev": "node esbuild.config.mjs",
@@ -10,29 +10,17 @@
 		"version": "node version-bump.mjs && git add manifest.json versions.json"
 	},
 	"keywords": [],
-	"author": "Renso",
+	"author": "Renso, Moy, qcasey",
 	"license": "MIT",
 	"devDependencies": {
 		"@tsconfig/svelte": "^3.0.0",
 		"@types/node": "^16.11.6",
-		"@typescript-eslint/eslint-plugin": "5.29.0",
-		"@typescript-eslint/parser": "5.29.0",
-		"builtin-modules": "3.3.0",
 		"esbuild": "0.14.47",
 		"esbuild-svelte": "^0.7.1",
 		"obsidian": "latest",
 		"svelte": "^3.50.1",
-		"svelte-popperjs": "^1.3.2",
 		"svelte-preprocess": "^4.10.7",
 		"tslib": "2.4.0",
-		"typescript": "4.7.4",
-		"fs-extra": "^11.2.0",
-		"dotenv": "^16.5.0"
-	},
-	"dependencies": {
-		"@popperjs/core": "^2.11.6",
-		"font-list": "^1.4.5",
-		"fuse.js": "^6.6.2",
-		"lucide-svelte": "^0.88.0"
+		"typescript": "4.7.4"
 	}
 }

@@ -1,38 +1,18 @@
-# vscode
-.vscode 
-
-# Intellij
-*.iml
+# Editors
+.vscode
 .idea
+*.iml
 
-# npm
+# Dependencies (no lockfile is kept)
 node_modules
 package-lock.json
 
-# Don't include the compiled main.js file in the repo.
-# They should be uploaded to GitHub releases instead.
-# To be compitable with BRAT, add main.js too
-# main.js
-
-# Exclude sourcemaps
+# Build output: main.js is attached to GitHub releases instead
+main.js
 *.map
 
-# obsidian
+# Local settings
+.env
+.claude/
 data.json
-
-# Exclude macOS Finder (System Explorer) View States
 .DS_Store
-
-.eslintignore
-.eslintrc
-.npmrc
-.esbuild.config.mjs
-version-bump.mjs
-# tsconfig.json
-versions.json
-
-ref/
-rel/
-
-main.js
-main.js

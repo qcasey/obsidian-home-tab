@@ -5,6 +5,8 @@ declare module 'obsidian' {
     interface App {
         commands: {
             executeCommandById(id: string): boolean;
+            /** Every registered command by id, whether or not it can run in the current context. */
+            commands: Record<string, Command>;
         }
     }
 }

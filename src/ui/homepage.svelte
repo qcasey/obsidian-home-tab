@@ -7,6 +7,7 @@
     import type HomeTabSearchBar from 'src/homeTabSearchbar';
 	import BookmarkedFiles from './bookmarkedFiles.svelte';
 	import RecentFiles from './recentFiles.svelte';
+	import QuickActions from './quickActions.svelte';
 	import type { bookmarkedFile } from 'src/bookmarkedFiles';
 	import type HomeTab from 'src/main';
 
@@ -26,6 +27,7 @@
         }
     })
 
+    const app = plugin.app
     const vaultAdapter = app.vault.adapter
     const gradientUniqueId = Math.floor(Math.random()*10e6)
     const isbookmarkedPluginEnabled = app.internalPlugins.getPluginById('bookmarks') ? true : false
@@ -148,6 +150,10 @@
         </div>
     {/if}
     
+    {#if (embeddedView ? embeddedView.quickActions : true) && pluginSettings.quickActions.length > 0}
+        <QuickActions {app} actions={pluginSettings.quickActions}/>
+    {/if}
+
     <SearchBar {HomeTabSearchBar} embedded={embeddedView ? true : false}/>
 
     <div class="home-tab-files-row">
@@ -155,7 +161,7 @@
             <RecentFiles {view} {pluginSettings}/>
         {/if}
 
-        {#if isbookmarkedPluginEnabled && bookmarkedFileList && renderbookmarkedFiles}
+        {#if isbookmarkedPluginEnabled && bookmarkedFileList && renderbookmarkedFiles && plugin.bookmarkedFileManager}
             <BookmarkedFiles bookmarkedFiles={bookmarkedFileList} {view} {pluginSettings} bookmarkedFileManager={plugin.bookmarkedFileManager}/>
         {/if}
     </div>

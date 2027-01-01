@@ -72,14 +72,12 @@ declare module 'obsidian'{
 
 export default class HomeTab extends Plugin {
 	settings: HomeTabSettings;
-	bookmarkedFileManager: bookmarkedFilesManager
+	bookmarkedFileManager: bookmarkedFilesManager | undefined
 	activeEmbeddedHomeTabViews: EmbeddedHomeTab[]
 	private tabsOverviewManager: TabsOverviewManager | null = null
 
 	
 	async onload() {
-		console.log('Loading home-tab plugin')
-		
 		await this.loadSettings();
 		this.addSettingTab(new HomeTabSettingTab(this.app, this))
 		this.registerView(VIEW_TYPE, (leaf) => new HomeTabView(leaf, this));		
@@ -87,7 +85,7 @@ export default class HomeTab extends Plugin {
 		// Replace new tabs with home tab view
 		this.registerEvent(this.app.workspace.on('layout-change', () => this.onLayoutChange()))
 		// Open quick switcher when switching to home tab
-		this.registerEvent(this.app.workspace.on('active-leaf-change', (leaf: WorkspaceLeaf) => {if(leaf.view instanceof HomeTabView){leaf.view.searchBar.openQuickSwitcher()}}))
+		this.registerEvent(this.app.workspace.on('active-leaf-change', (leaf: WorkspaceLeaf | null) => {if(this.settings.autoOpenQuickSwitcher && leaf?.view instanceof HomeTabView){leaf.view.searchBar.openQuickSwitcher()}}))
 
 		pluginSettingsStore.set(this.settings) // Store the settings for the svelte components
 
@@ -119,8 +117,8 @@ export default class HomeTab extends Plugin {
 		// Wait for all plugins to load before check if the bookmarked plugin is enabled
 		this.app.workspace.onLayoutReady(() => {
 			if(this.app.internalPlugins.getPluginById('bookmarks')){
-				this.bookmarkedFileManager = new bookmarkedFilesManager(this.app, this, bookmarkedFiles)
-				this.bookmarkedFileManager.load()
+				// Registered as a child so it is unloaded together with the plugin
+				this.bookmarkedFileManager = this.addChild(new bookmarkedFilesManager(this.app, this, bookmarkedFiles))
 			}
 
 			this.registerMarkdownCodeBlockProcessor('search-bar', (source, el, ctx) => {
@@ -169,9 +167,8 @@ export default class HomeTab extends Plugin {
 	}
 
 	onunload(): void {
-		this.app.workspace.detachLeavesOfType(VIEW_TYPE)
-		this.activeEmbeddedHomeTabViews.forEach(view => view.unload())
-		this.bookmarkedFileManager.unload()
+		// Open Home tab leaves are left in place: Obsidian restores them when the plugin loads again
+		this.activeEmbeddedHomeTabViews?.slice().forEach(view => view.unload())
 		this.destroyTabsOverview()
 	}
 
@@ -194,6 +191,8 @@ export default class HomeTab extends Plugin {
 
 	async loadSettings(): Promise<void> {
 		this.settings = Object.assign({}, DEFAULT_SETTINGS, await this.loadData())
+		// Defaults are shared objects: keep the list this vault edits separate from them
+		this.settings.quickActions = [...this.settings.quickActions]
 	}
 
 	async saveSettings(): Promise<void> {

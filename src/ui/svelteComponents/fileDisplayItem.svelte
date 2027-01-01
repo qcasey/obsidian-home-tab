@@ -1,22 +1,28 @@
 <script lang="ts">
-    import { File, FilePieChart, FileText, FileAudio, FileImage, FileVideo, X as DeleteIcon, MoreHorizontal} from 'lucide-svelte'
-    import { type TFile, Keymap, type PaneType, App, Menu, getIcon } from 'obsidian';
+    import { type TFile, Keymap, type PaneType, App, Menu, setIcon } from 'obsidian';
     import { getFileTypeFromExtension } from 'src/utils/getFileTypeUtils';
 	import type { HomeTabSettings } from 'src/settings';
 	import { createEventDispatcher } from 'svelte';
-	import type { LucideIcon } from 'src/utils/lucideIcons';
 
     export let app: App
     export let file: TFile
     export let pluginSettings: HomeTabSettings
     export let contextualMenu: Menu
-    export let customIcon: LucideIcon | undefined = undefined
+    export let customIcon: string | undefined = undefined
     export let listMode: boolean = false
 
     // Trim filename if too long
     // const filename = file.basename.length > 38 ? file.basename.slice(0,35) + '...' : file.basename
     const filename = file.basename
     const fileType = getFileTypeFromExtension(file.extension)
+    const fileTypeIcons: Record<string, string> = {
+        markdown: 'file-text', image: 'file-image', video: 'file-video', audio: 'file-audio', pdf: 'file-pie-chart',
+    }
+
+    function icon(node: HTMLElement, iconId: string){
+        setIcon(node, iconId)
+        return { update(newIconId: string){ setIcon(node, newIconId) } }
+    }
 
     const dispatch = createEventDispatcher<{itemMenu:{file: TFile}}>()
 
@@ -26,7 +32,7 @@
     }
 
     function handleMouseClick(e: MouseEvent, file: TFile): void{
-        if ((e.target as HTMLElement).classList.contains('home-tab-file-item-remove_btn')) return
+        if ((e.target as HTMLElement).closest('.home-tab-file-item-remove_btn')) return
         else if(e.button != 2){
             handleFileOpening(file, Keymap.isModEvent(e))
         }
@@ -36,39 +42,16 @@
 <div class="home-tab-file-item" class:use-accent-color="{pluginSettings.selectionHighlight === 'accentColor'}" class:list-mode={listMode}
     on:mousedown|preventDefault="{e => handleMouseClick(e, file)}">
 
-    <div class="home-tab-file-item-remove_btn" aria-label="File options"
+    <!-- svelte-ignore a11y-click-events-have-key-events -->
+    <div class="home-tab-file-item-remove_btn" aria-label="File options" use:icon={'more-horizontal'}
         on:click={(e) => {
             contextualMenu.showAtMouseEvent(e)
             dispatch('itemMenu', {file: file})
             }}>
-        <MoreHorizontal strokeWidth={1} width={24} height={24} class='svg-icon lucide-x'/>
     </div>
 
     {#if !listMode}
-        <div class="home-tab-file-item-preview-icon">
-            {#if customIcon}
-                <svg xmlns="http://www.w3.org/2000/svg"  width="24" height="24"
-                            viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                            stroke-width="1" stroke-linecap="round" stroke-linejoin="round"
-                            class="lucide-icon lucide lucide-{customIcon}">
-                                {@html getIcon(customIcon)?.innerHTML}
-                </svg>
-            {:else}
-                {#if fileType === 'markdown'}
-                    <FileText strokeWidth={1}/>
-                {:else if fileType === 'image'}
-                    <FileImage strokeWidth={1}/>
-                {:else if fileType === 'video'}
-                    <FileVideo strokeWidth={1}/>
-                {:else if fileType === 'audio'}
-                    <FileAudio strokeWidth={1}/>
-                {:else if fileType === 'pdf'}
-                    <FilePieChart strokeWidth={1}/>
-                {:else}
-                    <File strokeWidth={1}/>
-                {/if}
-            {/if}
-        </div>
+        <div class="home-tab-file-item-preview-icon" use:icon={customIcon ?? (fileType && fileTypeIcons[fileType]) ?? 'file'}></div>
     {/if}
     <div class="home-tab-file-item-name">
         {filename}

@@ -1,11 +1,8 @@
-import { App, Setting, PluginSettingTab, normalizePath, Platform } from 'obsidian'
+import { App, Notice, Setting, PluginSettingTab, normalizePath, Platform } from 'obsidian'
 import type HomeTab from './main'
-import iconSuggester from './suggester/iconSuggester'
-import { lucideIcons, type LucideIcon } from './utils/lucideIcons'
-import ImageFileSuggester from './suggester/imageSuggester'
+import { CommandSuggest, IconSuggest, ImageFileSuggest, isValidIcon } from './suggesters'
 import cssUnitValidator from './utils/cssUnitValidator'
 import isLink from './utils/isLink'
-import fontSuggester from './suggester/fontSuggester'
 import type { bookmarkedFileStore } from './bookmarkedFiles'
 import { checkFont } from './utils/fontValidator'
 
@@ -18,9 +15,15 @@ interface ObjectKeys {
 }
 
 interface logoStore extends ObjectKeys{
-    lucideIcon: LucideIcon | ''
+    lucideIcon: string
     imagePath: string
     imageLink: string
+}
+
+export interface QuickAction{
+    commandId: string
+    /** Lucide icon id. Empty means the command's own icon. */
+    icon: string
 }
 
 export interface HomeTabSettings extends ObjectKeys{
@@ -44,7 +47,8 @@ export interface HomeTabSettings extends ObjectKeys{
     newTabOnStart: boolean
     closePreviousSessionTabs: boolean
     enableTabsOverview: boolean
-
+    autoOpenQuickSwitcher: boolean
+    quickActions: QuickAction[]
 }
 
 export const DEFAULT_SETTINGS: HomeTabSettings = {
@@ -60,7 +64,7 @@ export const DEFAULT_SETTINGS: HomeTabSettings = {
     fontSize: '4em',
     fontColorType: 'default',
     fontWeight: 600,
-    showbookmarkedFiles: app.internalPlugins.getPluginById('bookmarks') ? true : false,
+    showbookmarkedFiles: true,
     showRecentFiles: true,
     selectionHighlight: 'default',
     bookmarkedFileStore: [],
@@ -68,7 +72,8 @@ export const DEFAULT_SETTINGS: HomeTabSettings = {
     newTabOnStart: false,
     closePreviousSessionTabs: false,
     enableTabsOverview: false,
-
+    autoOpenQuickSwitcher: true,
+    quickActions: [],
 }
 
 
@@ -109,6 +114,15 @@ export class HomeTabSettingTab extends PluginSettingTab{
                     .onChange(value => {this.plugin.settings.closePreviousSessionTabs = value; this.plugin.saveSettings()}))
         }
 
+        new Setting(containerEl)
+            .setName('Open the quick switcher automatically')
+            .setDesc('Opens the quick switcher whenever a Home tab is opened or becomes active. When off, it opens only from the search field.')
+            .addToggle(toggle => toggle
+                .setValue(this.plugin.settings.autoOpenQuickSwitcher)
+                .onChange(value => {this.plugin.settings.autoOpenQuickSwitcher = value; this.plugin.saveSettings()}))
+
+        this.displayQuickActions(containerEl)
+
         if(Platform.isMobile){
             containerEl.createEl('h2', {text: 'Mobile'});
             new Setting(containerEl)
@@ -126,7 +140,7 @@ export class HomeTabSettingTab extends PluginSettingTab{
 
         containerEl.createEl('h2', {text: 'Files display'});
         
-        if(app.internalPlugins.getPluginById('bookmarks')){
+        if(this.app.internalPlugins.getPluginById('bookmarks')){
             new Setting(containerEl)
             .setName('Show bookmarked files')
             .setDesc('Shows bookmarked files under the search bar.')
@@ -168,16 +182,10 @@ export class HomeTabSettingTab extends PluginSettingTab{
             logoTypeSetting
                 .addSearch((text) => {
                     if(this.plugin.settings.logoType === 'imagePath'){
-                        new ImageFileSuggester(this.app, text.inputEl, {
-                            isScrollable: true,
-                            style: `max-height: 200px`
-                        })
+                        new ImageFileSuggest(this.app, text.inputEl)
                     }
                     else if(this.plugin.settings.logoType === 'lucideIcon'){
-                        new iconSuggester(this.app, text.inputEl, {
-                            isScrollable: true,
-                            style: `max-height: 200px`}, 
-                            true)
+                        new IconSuggest(this.app, text.inputEl)
                     }
                     text
                         // .setPlaceholder(this.plugin.settings.logo[this.plugin.settings.logoType] != '' ? this.plugin.settings.logo[this.plugin.settings.logoType] : 'Type anything ... ')
@@ -190,7 +198,7 @@ export class HomeTabSettingTab extends PluginSettingTab{
                             }
                             if(this.plugin.settings.logoType === 'imagePath'){
                                 const normalizedPath = normalizePath(value)
-                                if (await app.vault.adapter.exists(normalizedPath)){
+                                if (await this.app.vault.adapter.exists(normalizedPath)){
                                     invalidInputIcon.toggleVisibility(false)
                                     this.plugin.settings.logo['imagePath'] = normalizedPath
                                     this.plugin.saveSettings()
@@ -210,8 +218,8 @@ export class HomeTabSettingTab extends PluginSettingTab{
                                 }
                             }
                             else if(this.plugin.settings.logoType === 'lucideIcon'){
-                                if(lucideIcons.includes(value as LucideIcon)){
-                                    this.plugin.settings.logo['lucideIcon'] = value as LucideIcon
+                                if(isValidIcon(value)){
+                                    this.plugin.settings.logo['lucideIcon'] = value
                                     this.plugin.saveSettings()
                                     invalidInputIcon.toggleVisibility(false)
                                 }
@@ -306,16 +314,9 @@ export class HomeTabSettingTab extends PluginSettingTab{
             titleFontSettings.addSearch((text) => {
                 text.setValue(this.plugin.settings.font ? this.plugin.settings.font.replace(/"/g, ''): '')
                 text.setPlaceholder('Type anything ... ')
-                const suggester: fontSuggester | undefined = Platform.isMobile || Platform.isMacOS ? undefined : new fontSuggester(this.app, text.inputEl, {
-                    isScrollable: true,
-                    style: `max-height: 200px;
-                    width: fit-content;
-                    min-width: 200px;`}, 
-                    true)
-
-                text.onChange(async (value) => {
+                text.onChange((value) => {
                     value = value.indexOf(' ') >= 0 ? `"${value}"` : value //Restore "" if font name contains whitespaces
-                    if((suggester && (await suggester.getInstalledFonts()).includes(value)) || checkFont(value) ){
+                    if(checkFont(value)){
                         this.plugin.settings.font = value
                         this.plugin.saveSettings()
                         invalidFontIcon.toggleVisibility(false)
@@ -409,6 +410,88 @@ export class HomeTabSettingTab extends PluginSettingTab{
             .onChange((value: ColorChoices) => {this.plugin.settings.selectionHighlight = value; this.plugin.saveSettings(); this.plugin.refreshOpenViews()}))
         .then((settingEl) => this.addResetButton(settingEl, 'selectionHighlight'))
 
+    }
+
+    private displayQuickActions(containerEl: HTMLElement): void{
+        const actions = this.plugin.settings.quickActions
+        const save = (redraw: boolean = true) => {
+            this.plugin.saveSettings()
+            if(redraw) this.display()
+        }
+
+        containerEl.createEl('h2', {text: 'Quick actions'});
+
+        new Setting(containerEl)
+            .setName('Add a quick action')
+            .setDesc('Quick actions are shown as a row of icon buttons above the search field. Each one runs a command.')
+            .addSearch((search) => {
+                search.setPlaceholder('Search commands...')
+                const suggest = new CommandSuggest(this.app, search.inputEl)
+                suggest.onSelect((command) => {
+                    suggest.close()
+                    if(actions.some((action) => action.commandId === command.id)){
+                        new Notice(`"${command.name}" is already a quick action.`)
+                        return
+                    }
+                    actions.push({commandId: command.id, icon: ''})
+                    save(false)
+                    // Redraw after the suggester has finished handling the selection
+                    window.setTimeout(() => this.display(), 0)
+                })
+            })
+
+        actions.forEach((action, index) => {
+            const command = this.app.commands.commands[action.commandId]
+            const setting = new Setting(containerEl)
+                .setName(command?.name ?? action.commandId)
+                .setDesc(command ? '' : 'This command is not available. Its plugin may be disabled.')
+
+            let invalidIcon: HTMLElement
+            setting
+                .addExtraButton((button) => {button
+                    .setIcon('alert-circle')
+                    .setTooltip('The icon id is not valid.')
+                    invalidIcon = button.extraSettingsEl
+                    invalidIcon.toggleVisibility(false)
+                    invalidIcon.addClass('mod-warning')})
+                .addSearch((search) => {
+                    new IconSuggest(this.app, search.inputEl)
+                    search
+                        .setPlaceholder(command?.icon ? `Icon (default: ${command.icon.replace(/^lucide-/, '')})` : 'Icon')
+                        .setValue(action.icon)
+                        .onChange((value) => {
+                            const valid = value === '' || isValidIcon(value)
+                            invalidIcon.toggleVisibility(!valid)
+                            if(valid){
+                                action.icon = value
+                                save(false)
+                            }
+                        })
+                })
+                .addExtraButton((button) => button
+                    .setIcon('arrow-up')
+                    .setTooltip('Move up')
+                    .setDisabled(index === 0)
+                    .onClick(() => {
+                        actions.splice(index - 1, 0, ...actions.splice(index, 1))
+                        save()
+                    }))
+                .addExtraButton((button) => button
+                    .setIcon('arrow-down')
+                    .setTooltip('Move down')
+                    .setDisabled(index === actions.length - 1)
+                    .onClick(() => {
+                        actions.splice(index + 1, 0, ...actions.splice(index, 1))
+                        save()
+                    }))
+                .addExtraButton((button) => button
+                    .setIcon('trash-2')
+                    .setTooltip('Remove')
+                    .onClick(() => {
+                        actions.splice(index, 1)
+                        save()
+                    }))
+        })
     }
 
     addResetButton(settingElement: Setting, settingKey: string, refreshView: boolean = true){

@@ -1,13 +1,12 @@
 <script lang="ts">
-	import { Menu, View, TFile, TAbstractFile } from "obsidian";
+	import { Menu, View, TFile } from "obsidian";
+	import { onDestroy } from "svelte";
 	import type { HomeTabSettings } from "src/settings";
 	import FileDisplayItem from "./svelteComponents/fileDisplayItem.svelte";
 
     export let view: View
     export let pluginSettings: HomeTabSettings
     const app = view.leaf.app
-
-    let selectedFile: TFile
 
     function getRecentFiles(): TFile[] {
         const paths = app.workspace.getLastOpenFiles()
@@ -23,6 +22,21 @@
 
     let recentFileList = getRecentFiles()
 
+    // Keep the list current while the Home tab stays open
+    const refresh = () => recentFileList = getRecentFiles()
+    const eventRefs = [
+        app.workspace.on('file-open', refresh),
+        app.workspace.on('active-leaf-change', refresh),
+    ]
+    const vaultEventRefs = [
+        app.vault.on('rename', refresh),
+        app.vault.on('delete', refresh),
+    ]
+    onDestroy(() => {
+        eventRefs.forEach((ref) => app.workspace.offref(ref))
+        vaultEventRefs.forEach((ref) => app.vault.offref(ref))
+    })
+
     let contextualMenu: Menu = new Menu()
             .setUseNativeMenu(app.vault.config.nativeMenus)
 </script>
@@ -33,8 +47,7 @@
     </div>
     <div class="home-tab-recent-files-wrapper">
         {#each recentFileList as file (file.path)}
-            <FileDisplayItem {file} {app} {pluginSettings} {contextualMenu} listMode={true}
-            on:itemMenu={(e) => selectedFile = e.detail.file}/>
+            <FileDisplayItem {file} {app} {pluginSettings} {contextualMenu} listMode={true}/>
         {/each}
     </div>
 </div>

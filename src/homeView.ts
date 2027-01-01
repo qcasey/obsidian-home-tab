@@ -13,6 +13,7 @@ export class EmbeddedHomeTab extends MarkdownRenderChild{
     recentFiles: boolean | undefined
     bookmarkedFiles: boolean | undefined
     searchbarOnly: boolean | undefined
+    quickActions: boolean | undefined
 
     constructor(containerEl: HTMLElement, view: View, plugin: HomeTab, codeBlockContent: string){
         super(containerEl)
@@ -56,6 +57,9 @@ export class EmbeddedHomeTab extends MarkdownRenderChild{
                 case line === 'show bookmarked files':
                     this.bookmarkedFiles = true
                     break
+                case line === 'show quick actions':
+                    this.quickActions = true
+                    break
             }
         });
     }
@@ -95,7 +99,9 @@ export class HomeTabView extends FileView{
                 HomeTabSearchBar: this.searchBar
             }
         });
-        this.searchBar.openQuickSwitcher()
+        if(this.plugin.settings.autoOpenQuickSwitcher){
+            this.searchBar.openQuickSwitcher()
+        }
     }
 
     async onClose(): Promise<void>{

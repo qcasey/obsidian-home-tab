@@ -1,9 +1,3 @@
-import { App } from 'obsidian'
-
-declare global {
-    var app: App;
-}
-
 const fileTypeLookupTable: FileTypeLookupTable = {
     image : ['jpg', 'jpeg', 'png', 'svg', 'gif', 'bmp'],
     video : ['mp4', 'webm', 'ogv', 'mov', 'mkv'],

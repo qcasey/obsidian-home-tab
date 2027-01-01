@@ -1,77 +1,52 @@
-## 🚧 Not currently maintained
-⚠️ Due to time constraints, I am unable to actively maintain or improve this plugin at the moment. However, your contributions are highly appreciated! Feel free to open pull requests or fork the project to continue its development.
+# Home tab
 
----
-# Obsidian Home tab
-Obsidian Home tab is an [Obsidian](https://obsidian.md/) plugin that adds a browser-like home default new tab with a search bar and a grid of starred files.
+An [Obsidian](https://obsidian.md/) plugin that replaces empty new tabs with a minimal start page: a title, a search field that opens the quick switcher, and two lists of recent files and bookmarks.
 
-You can search any local file in your vault, both markdown notes and attachments.
+This is a personal fork of [Moyf/home-tab-plus](https://github.com/Moyf/home-tab-plus), itself a continuation of [olrenso/obsidian-home-tab](https://github.com/olrenso/obsidian-home-tab). It has diverged from both and does not track them.
 
-![](images/home-tab.png)
+## What it does
 
-This plugin is not meant to be a replacement for the default Quick switcher or any alternative one like [Another quick switcher](https://github.com/tadashi-aikawa/obsidian-another-quick-switcher) (from which I took inspiration), but rather a faster way to open a note or a file after opening a new tab.
+- **New tab page.** Every empty tab becomes a Home tab. This can be turned off, and a Home tab can be opened from the command palette with `Home tab: Open new Home tab` or `Home tab: Replace current tab`.
+- **Search.** Selecting the search field, or switching to a Home tab, opens Obsidian's quick switcher. Opening it automatically can be turned off in settings. [Quick Switcher++](https://github.com/darlal/obsidian-switcher-plus) is used instead when it is installed.
+- **Quick actions.** A row of round icon buttons above the search field, each running a command you pick in settings. The icon defaults to the command's own and can be changed.
+- **Recent files.** The list comes from Obsidian's own record of recently opened files.
+- **Bookmarks.** Bookmarked files are listed when the Bookmarks core plugin is enabled. The item menu can remove a bookmark.
+- **Tabs overview (mobile).** An optional card grid of open tabs with a zoom animation, opened with the `Home tab: Open tabs overview` command.
+- **Appearance.** The logo, title, font, size, weight and colors can be changed in settings.
 
-## How to use
-By default, every new empty tab is automatically replaced with the Home tab view. You can disable this behavior in the settings and manually open a new Home tab through the command palette with the commands `Home tab: Open new Home tab` or `Home tab: Replace current tab`.
+## Embedding in a note
 
-## Features
-### Filter search by file type or extension
-To easily find a file you can filter the search by using filters for the file type or the file extension.
+A `search-bar` code block renders the Home tab inside a note. Each option goes on its own line:
 
-You can activate a filter by writing the filter key (see table below) and pressing tab. To remove the filter press backspace.
-
-![](images/search_filters.png)
-
-#### Filters keys
-The following filters are available:
-
-| File type | File extension | 
-| :-: | :-: | 
-| `markdown` | `md`|
-| `image` | `png`, `jpg`, `jpeg`, `svg`, `gif`, `bmp` | 
-| `video` | `mp4`, `webm`, `ogv`, `mov`, `mkv` |
-| `audio` | `mp3`, `wav`, `m4a`, `ogg`, `3gp`, `flac` |
-| `pdf` | `pdf` |  
-| `canvas` | `canvas` |
-
-![](images/filters_gif.gif)
-
-### Embedded search bar
-You can embed the Home tab view in any note with options to show recent files, starred files, or only the search bar.
-
-To embed the search bar to a note, you have to create a `search-bar` code block (see the following example).
-
-To show only the search bar, without the title and the logo/icon, add (in a new line) `only search bar`.
-To show the starred and recent files add, respectively, `show starred files` and `show recent files`.
-
-For example, the following code block will render the search bar and the starred files.
 ````text
 ```search-bar
 only search bar
-show starred files
+show recent files
+show bookmarked files
+show quick actions
 ```
 ````
 
-![](images/embedded_searchbar.png)
+- `only search bar` hides the logo and title.
+- `show recent files` and `show bookmarked files` add the two lists.
+- `show quick actions` adds the quick actions row.
 
+## Installing
 
-### Starred files
-If enabled, starred files are automatically displayed under the search bar.
+Install with [BRAT](https://github.com/TfTHacker/obsidian42-brat) using `qcasey/obsidian-home-tab`.
 
-By hovering the top right corner, you can unstar a file or change the displayed icon.
+The plugin id is `home-tab`, the same as the original community plugin, so the two cannot be installed side by side.
 
-![](images/starred_files-options.png)
+## Development
 
-## Settings
+```sh
+npm install
+npm run build        # type-check and bundle to main.js, copy styles to dist/
+npm run build:local  # build and copy into the vault named by VAULT_PATH in .env
+```
 
-![](images/settings-tab.png)
+To release, run `npm version <x.y.z>` and push the tag. The workflow builds the plugin and publishes a GitHub release.
 
----
 ## Known issues
-The plugin may not work with (or interfere with) other plugins that replace the new tabs with their custom view, such as the [Obsidian-Surfing](https://github.com/PKM-er/Obsidian-Surfing) plugin.
 
----
-# How to install
-The plugin is available directly from the [Obsidian plugin browser](https://obsidian.md/plugins?id=home-tab).
-Alternatively, you can install with [BRAT](https://github.com/TfTHacker/obsidian42-brat) by using the following links: `https://github.com/olrenso/Obsidian-home-tab` or `olrenso/Obsidian-home-tab`.
-
+The plugin may conflict with other plugins that replace new tabs with their own view.
