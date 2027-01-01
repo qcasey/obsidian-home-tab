@@ -1,6 +1,6 @@
 {
 	"name": "home-tab",
-	"version": "2.4.0",
+	"version": "2.4.1",
 	"description": "A minimal new-tab page for Obsidian: quick switcher, recent files and bookmarks.",
 	"main": "main.js",
 	"scripts": {
